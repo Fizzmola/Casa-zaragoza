@@ -3,49 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
-<meta name="description" content="Pisos con ascensor hasta 250.000 € en Zaragoza. Compara reformas, obra nueva, gastos y distancias a Aconcagua.">
+<meta name="theme-color" content="#F6F4EE">
+<meta name="description" content="Pisos con ascensor hasta 250.000 € en Zaragoza, cerca de Aconcagua. Reformados, obra nueva, mapa y comparador.">
 <title>Casa Zaragoza · Pisos en venta</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232d53db'/%3E%3Cpath d='M6 22V14L16 6l10 8v9h-7v-7h-6v7H6' stroke='white' fill='none' stroke-width='2.5'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=261214a">
-<script defer src="listings.js?v=261214a"></script>
-<script defer src="streets.js?v=261214a"></script>
-<script defer src="map.js?v=261214a"></script>
-<script defer src="app.js?v=261214a"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233C4A2A'/%3E%3Cpath d='M7 16 16 8l9 8' stroke='%23F6F4EE' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='21' r='3.2' fill='%23D9B26A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="">
+<link rel="stylesheet" href="style.css?v=2612b">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script defer src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+<script defer src="listings.js?v=2612b"></script>
+<script defer src="map.js?v=2612b"></script>
+<script defer src="app.js?v=2612b"></script>
 </head>
 <body>
-<header><div class="wrap top">
-<button class="brand plain" data-act="home" aria-label="Casa Zaragoza, inicio"><svg viewBox="0 0 40 40" width="38" height="38"><rect width="40" height="40" rx="12" fill="currentColor"/><path d="M8 28V17L20 8l12 9v12h-9v-9h-6v9H8Z" stroke="#fff" fill="none" stroke-width="2.8" stroke-linejoin="round"/></svg><span>Casa<strong>Zaragoza</strong></span></button>
-<nav id="nav" aria-label="Navegación"></nav>
-<button data-act="about" class="plain date">Revisión del 14 dic 2026 <i data-icon="info"></i></button>
-<button data-act="more" class="circle" aria-label="Más opciones"><i data-icon="menu"></i></button>
-</div></header>
-<main class="wrap">
-<div class="intro"><h1 id="title">Pisos en Zaragoza</h1><div class="tools">
-<label class="search"><i data-icon="search"></i><input id="q" type="search" placeholder="Calle o zona" aria-label="Buscar por calle, zona o promoción"></label>
-<button data-act="filter" class="filter"><i data-icon="filter"></i>Filtros <span id="counter"></span></button>
-<button data-act="mode" id="mode"></button></div></div>
-<div class="categories" id="tabs" role="group" aria-label="Colecciones"></div>
-<div id="active"></div>
-<div class="layout" id="layout">
-<section id="results" aria-label="Resultados">
-<div class="sortline"><div id="count" aria-live="polite"></div><label class="sorting"><i data-icon="sort"></i><select id="sort" aria-label="Ordenar por"><option value="score">Mejor encaje</option><option value="price">Menor precio</option><option value="size">Mayor superficie</option><option value="ppm">Menor €/m²</option><option value="added">Más recientes</option><option value="km">Más cercanas</option><option value="condition">Mejor estado</option></select></label></div>
-<div id="notice"></div><div id="cards"></div><div id="after"></div>
-</section>
-<aside id="mapPane" aria-label="Mapa interactivo">
-<div id="map" role="region" aria-label="Mapa de Zaragoza. Usa las flechas para moverte y más o menos para acercar o alejar." tabindex="0">
-<canvas id="base"></canvas><div id="tiles"></div><div id="markers"></div>
-<div class="mapButtons"><button data-act="fit" title="Ver todos los puntos" aria-label="Ver todos los puntos"><i data-icon="fit"></i></button><button data-act="plus" aria-label="Ampliar">+</button><button data-act="minus" aria-label="Reducir">−</button></div>
-<button data-act="districts" id="districts" aria-pressed="true"><i data-icon="layers"></i>Zonas</button>
-<div id="popup" hidden></div>
-<div class="credit"><span id="tileState"></span><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a target="_blank" rel="noopener" href="https://www.zaragoza.es/web/espacio-de-datos/servicio/catalogo/22">Ayto. de Zaragoza</a></div>
+<header class="top">
+  <a class="brand" href="./" aria-label="Casa Zaragoza, inicio">
+    <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#3C4A2A"/><path d="M7 16 16 8l9 8" stroke="#F6F4EE" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="21" r="3.2" fill="#D9B26A"/></svg>
+    <span>casa<b>zaragoza</b></span>
+  </a>
+  <label class="search">
+    <i data-icon="search"></i>
+    <input id="q" type="search" placeholder="Calle, zona o promoción" autocomplete="off" aria-label="Buscar por calle, zona o promoción">
+  </label>
+  <nav class="topnav" id="topnav" aria-label="Tus listas"></nav>
+</header>
+
+<div class="bar" id="bar">
+  <div class="chips" id="chips" role="group" aria-label="Filtros rápidos"></div>
+  <div class="barend">
+    <button class="pill" data-act="mapshow" id="showmap" hidden><i data-icon="map"></i><span>Mostrar mapa</span></button>
+    <button class="pill" data-act="filters"><i data-icon="sliders"></i><span>Filtros</span><b id="fcount"></b></button>
+    <label class="sortsel"><span class="sr">Ordenar por</span><select id="sort"></select></label>
+    <div class="views" role="group" aria-label="Vista">
+      <button data-act="view" data-v="list" aria-label="Lista"><i data-icon="list"></i></button>
+      <button data-act="view" data-v="grid" aria-label="Cuadrícula"><i data-icon="grid"></i></button>
+      <button data-act="view" data-v="map" aria-label="Solo mapa"><i data-icon="map"></i></button>
+    </div>
+  </div>
 </div>
-<div class="legend"><span><b>●</b> Aconcagua</span><span>Ubicaciones aproximadas</span></div>
-</aside>
-</div>
-<noscript>Activa JavaScript para consultar las fichas y el mapa.</noscript>
-<footer>Casa Zaragoza · 14 de diciembre de 2026 <button data-act="about" class="plain">Fuentes y criterios</button><button data-act="export" class="plain">Exportar CSV</button></footer>
+
+<main class="split" id="split">
+  <section class="results" id="results" aria-label="Resultados">
+    <div class="rhead"><h1 id="title">Pisos cerca de Aconcagua</h1><p id="count" aria-live="polite"></p></div>
+    <div id="areaNote"></div>
+    <div class="cards" id="cards"></div>
+    <div id="after"></div>
+  </section>
+  <aside class="mapcol" id="mapcol" aria-label="Mapa">
+    <div id="map"></div>
+    <button class="maparea" id="areaBtn" data-act="area" hidden><i data-icon="search"></i>Buscar en esta zona</button>
+    <div class="mapctl">
+      <button data-act="mapfit" aria-label="Centrar la búsqueda" title="Centrar la búsqueda"><i data-icon="target"></i></button>
+      <button data-act="mapwide" aria-label="Ampliar mapa" title="Ampliar mapa"><i data-icon="expand"></i></button>
+      <button data-act="layers" aria-label="Capas" title="Capas"><i data-icon="layers"></i></button>
+      <button data-act="maphide" aria-label="Ocultar mapa" title="Ocultar mapa"><i data-icon="eyeoff"></i></button>
+    </div>
+    <div class="layerpanel" id="layerpanel" hidden></div>
+    <div class="mapcard" id="mapcard" hidden></div>
+  </aside>
 </main>
-<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+
+<nav class="tabbar" id="tabbar" aria-label="Navegación"></nav>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<dialog id="lightbox" aria-label="Galería"></dialog>
 <div id="toast" role="status" hidden></div>
-</body></html>
+<noscript><p style="padding:24px">Activa JavaScript para ver las viviendas y el mapa.</p></noscript>
+</body>
+</html>

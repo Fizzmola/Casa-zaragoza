@@ -1,171 +1,172 @@
-// Proyección Web Mercator. La cartografía municipal también funciona sin teselas externas.
+'use strict';
+// Mapa con Leaflet + Leaflet.markercluster. Teselas CARTO (datos © OpenStreetMap).
 const geo = (() => {
-  const origin=CASA_META.origin, pi=Math.PI;
-  const project=([lat,lon],z)=>[(lon/360+.5)*256*2**z,(1-Math.asinh(Math.tan(lat*pi/180))/pi)*128*2**z];
-  const unproject=([x,y],z)=>[Math.atan(Math.sinh(pi*(1-y/(128*2**z))))*180/pi,x/(256*2**z)*360-180];
-  const distance=([lat,lon])=>Math.hypot((lat-origin[0])*111.195,(lon-origin[1])*83.1);
-  const roads=(window.STREETS||[]).map(line=>{
-    const path=new Path2D();
-    for(let i=1;i<line.length;i+=2){
-      const xy=project([41.618+line[i+1]/50000,line[i]/50000-.95],16);
-      path[i===1?'moveTo':'lineTo'](...xy);
-    }
-    return [path,line[0]];
-  });
-  const paths=[new Path2D(),new Path2D()];
-  roads.forEach(([p,k])=>paths[k].addPath(p));
-  const places=[
-    ['La Bombarda',41.65608,-.91862],['Los Enlaces',41.64886,-.91594],['La Bozada',41.64375,-.9107],
-    ['Parque Roma',41.65113,-.89742],['Universidad',41.63929,-.89615],['Valdefierro',41.6373,-.93317],
-    ['Castillo Palomar',41.65528,-.9129,1],['Sedetania',41.654,-.91831,1],
-    ['Parque Delicias',41.64691,-.91166,1],['Parque Grande',41.63272,-.89409,1]
+  const ORIGIN = CASA_META.origin;            // Referencia central de la calle Aconcagua
+  const R = 6371;
+  const rad = d => d * Math.PI / 180;
+  function distance([lat, lon]) {
+    const dLat = rad(lat - ORIGIN[0]), dLon = rad(lon - ORIGIN[1]);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(ORIGIN[0])) * Math.cos(rad(lat)) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(a));
+  }
+  const short = p => Math.round(p / 1000) + ' mil';
+  let map, cluster, markers = new Map(), items = [], selected = '', hovered = '', programmatic = 0;
+  const auto = () => { programmatic = Date.now(); };
+  let onSelect = () => {}, onMove = () => {}, ready = false;
+  const overlays = {}, base = {};
+  const BBOX = '41.615,-0.965,41.675,-0.865';
+
+  const zones = [
+    ['Parque Hispanidad', 41.6472, -0.9233, 1], ['Los Enlaces', 41.6489, -0.9159, 1], ['La Bozada', 41.6438, -0.9107, 1],
+    ['La Bombarda', 41.6561, -0.9186, 1], ['Monsalud', 41.6531, -0.9214, 1], ['Castillo Palomar', 41.6553, -0.9129, 1],
+    ['Sedetania', 41.6540, -0.9183, 1], ['Romareda', 41.6378, -0.9010, 2], ['Universidad', 41.6393, -0.8962, 2],
+    ['Parque Roma', 41.6511, -0.8974, 2], ['Ciudad Jardín', 41.6488, -0.9021, 2], ['Valdefierro', 41.6373, -0.9332, 3],
+    ['Oliver', 41.6602, -0.9298, 3], ['Delicias', 41.6514, -0.9105, 3]
   ];
-  function draw(canvas,center,z,mini){
-    if(!canvas.clientWidth)return;
-    const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(2,devicePixelRatio||1);
-    canvas.width=w*ratio;canvas.height=h*ratio;
-    const c=canvas.getContext('2d'),[x,y]=project(center,16),k=2**(z-16);
-    c.scale(ratio,ratio);
-    c.fillStyle=mini?'#e4e9f2':'#e6ebe9';c.fillRect(0,0,w,h);
-    c.save();c.translate(w/2,h/2);c.scale(k,k);c.translate(-x,-y);
-    c.lineJoin=c.lineCap='round';
-    paths.forEach((path,i)=>{
-      c.strokeStyle=i?(mini?'#fafcff':'#fffbec'):'#ffffff';
-      c.lineWidth=(i?13:5)/Math.sqrt(k);c.stroke(path);
+
+  function init(cb) {
+    if (!window.L || !L.markerClusterGroup) return false;
+    const saved = (() => { try { return JSON.parse(localStorage.getItem('czMap') || 'null'); } catch { return null; } })();
+    map = L.map('map', { zoomControl: false, attributionControl: true, minZoom: 11, maxZoom: 19, preferCanvas: false })
+      .setView(saved?.c || ORIGIN, saved?.z || 14);
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    const attr = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+    base.voyager = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { attribution: attr, subdomains: 'abcd', maxZoom: 20 });
+    base.positron = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: attr, subdomains: 'abcd', maxZoom: 20 });
+    base.osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19 });
+    base.voyager.addTo(map);
+
+    cluster = L.markerClusterGroup({
+      showCoverageOnHover: false, maxClusterRadius: 44, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 18,
+      spiderfyDistanceMultiplier: 1.6,
+      iconCreateFunction: c => L.divIcon({ className: 'pmw', html: `<div class="cl${c.getChildCount() > 9 ? ' big' : ''}">${c.getChildCount()}</div>`, iconSize: [0, 0] })
+    }).addTo(map);
+    cluster.on('animationend spiderfied unspiderfied', paintHover);
+
+    L.marker(ORIGIN, { icon: L.divIcon({ className: 'pmw', iconSize: [0, 0], html: '<div class="home"><i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1D2118" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3Z"/></svg></i><span>Aconcagua</span></div>' }), keyboard: false, zIndexOffset: 2000, interactive: false }).addTo(map);
+
+    overlays.rings = L.layerGroup([500, 1000, 2000, 3000].map(m => L.circle(ORIGIN, { radius: m, color: '#3C4A2A', weight: 1.2, opacity: .55, fill: false, dashArray: m > 1000 ? '4 6' : null, interactive: false })
+      .bindTooltip(m < 1000 ? m + ' m' : m / 1000 + ' km', { permanent: true, direction: 'top', className: 'ring', offset: [0, 0] })));
+    overlays.zones = L.layerGroup(zones.map(([n, la, lo, p]) => L.marker([la, lo], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'pmw', iconSize: [0, 0], html: `<div class="zl" style="color:${p === 1 ? '#3C4A2A' : p === 2 ? '#56663B' : '#7A7F70'}">${n}</div>` }) })));
+
+    map.on('movestart', () => { if (Date.now() - programmatic > 1500) map._userMove = true; });
+    map.on('moveend', () => {
+      try { localStorage.setItem('czMap', JSON.stringify({ c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom() })); } catch {}
+      if (map._userMove) onMove(map.getBounds());
+      map._userMove = false;
+      paintHover();
     });
-    c.restore();
-    if(mini){
-      c.translate(w/2,h/2-9);
-      c.fillStyle='#254edb21';c.beginPath();c.arc(0,6,43,0,2*pi);c.fill();
-      c.fillStyle='#254edb';c.beginPath();c.arc(0,-6,16,pi*.76,pi*2.24);c.lineTo(0,20);c.fill();
-      c.fillStyle='white';c.beginPath();c.arc(0,-6,6,0,2*pi);c.fill();
-      c.font='600 12px system-ui';c.textAlign='center';c.fillStyle='#233865';c.fillText('Zona aproximada',0,45);
-    }
+    map.on('click', () => onSelect('', 'map'));
+    ready = true;
+    cb && cb();
+    return true;
   }
-  const el=document.getElementById('map'), tiles=document.getElementById('tiles'), marks=document.getElementById('markers'),pop=document.getElementById('popup');
-  let z=14,center=origin,items=[],showAreas=true,groups=[],active='',pending=0;
-  let cache=new Map(),moving=false,paintTimer;
-  function fit(){
-    const coords=[origin,...items.map(x=>x.coords)];
-    if(!el.clientWidth)return;
-    for(z=16;z>=11;z--){
-      const points=coords.map(c=>project(c,z)),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
-      const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
-      center=unproject([(l+r)/2,(t+b)/2],z);
-      if(r-l<=el.clientWidth-30&&b-t<=el.clientHeight-172)break;
-    }
-    hide();paint();
+
+  function icon(x) {
+    const cls = ['pm', x.promo && 'new', x.precision === 'Zona' && 'approx', x.saved && 'fav', x.id === selected && 'sel'].filter(Boolean).join(' ');
+    return L.divIcon({ className: 'pmw', iconSize: [0, 0], html: `<div class="${cls}" data-pm="${x.id}">${short(x.price)}</div>` });
   }
-  function background(w,h,left,top){
-    draw(document.getElementById('base'),center,z,false);
-    const visible=new Set();
-    for(let x=Math.floor(left/256);x<=Math.floor((left+w)/256);x++)
-    for(let y=Math.floor(top/256);y<=Math.floor((top+h)/256);y++){
-      const key=z+'/'+x+'/'+y;
-      visible.add(key);
-      let img=cache.get(key);
-      if(!img){
-        if(moving)continue;
-        img=new Image();img.alt='';img.draggable=false;
-        img.onload=()=>{img.style.opacity=1;status()};
-        img.onerror=()=>{img.dataset.failed='1';status()};
-        img.src='https://tile.openstreetmap.org/'+key+'.png';
-        cache.set(key,img);
-      }
-      img.style.left=Math.round(x*256-left)+'px';img.style.top=Math.round(y*256-top)+'px';
-      if(!img.parentNode)tiles.append(img);
-    }
-    cache.forEach((img,key)=>{if(!visible.has(key)){img.remove();if(cache.size>70)cache.delete(key)}});
-    status();
-  }
-  function status(){document.getElementById('tileState').textContent=tiles.querySelector('[data-failed]')?'Callejero local · ':''}
-  function paint(){
-    const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;
-    const [x,y]=project(center,z),left=x-w/2,top=y-h/2;
-    const pixel=c=>{const [a,b]=project(c,z);return [a-left,b-top]};
-    background(w,h,left,top);
-    const at=(x,y)=>'style="left:'+x+'px;top:'+y+'px"';
-    let html='',leaders='';
-    const [ox,oy]=pixel(origin);
-    groups=[];
-    for(const a of items){
-      const [px,py]=pixel(a.coords);
-      if(px<0||py<0||px>w||py>h)continue;
-      let g=groups.find(g=>Math.abs(g.x-px)<90&&Math.abs(g.y-py)<36);
-      if(!g){g={x:px,y:py,rows:[]};groups.push(g)}else{g.x+=(px-g.x)/(g.rows.length+1);g.y+=(py-g.y)/(g.rows.length+1)}
-      g.rows.push(a);
-    }
-    const used=[];
-    groups.forEach((g,i)=>{
-      const rows=g.rows,n=rows.length,p=Math.min(...rows.map(x=>x.price));
-      let px=Math.max(55,Math.min(w-55,g.x)),py=Math.max(22,Math.min(h-40,g.y));
-      if(px>w-110&&py<165)px=w-116;
-      if(px<145&&py<70)py=80;
-      const x0=px,y0=py;
-      const candidates=[[0,0],[0,-39],[0,39],[-106,0],[106,0],[0,-78],[0,78],[-106,-39],[106,-39],[-106,39],[106,39],[0,-117],[0,117],[-106,78],[106,78],[-106,-78],[106,-78]];
-      for(const [dx,dy] of candidates){
-        px=x0+dx;py=y0+dy;
-        if(px<54||px>w-54||py<22||py>h-36||px>w-104&&py<165||px<145&&py<70)continue;
-        if(!(Math.abs(ox-px)<107&&Math.abs(oy-py)<36)&&!used.some(([a,b])=>Math.abs(a-px)<104&&Math.abs(b-py)<36))break;
-        px=x0;py=y0;
-      }
-      if(px<54||px>w-54||py<22||py>h-36){px=x0;py=y0}
-      if(Math.hypot(px-g.x,py-g.y)>14)leaders+='<line x1="'+g.x+'" y1="'+g.y+'" x2="'+px+'" y2="'+py+'" stroke="#314e98" stroke-width="1.5"/><circle cx="'+g.x+'" cy="'+g.y+'" r="4" fill="#254edb" stroke="white"/>';
-      used.push([px,py]);
-      const ids=rows.map(x=>x.id).join(' ');
-      html+='<button class="pin'+(rows.some(x=>x.saved)?' saved':'')+'" data-group="'+i+'" data-ids="'+ids+'" '+at(px,py)+' aria-label="'+n+' viviendas desde '+p+' euros">'+(n>1?'desde ':'')+Number((p/1000).toFixed(1)).toLocaleString('es-ES')+'k €'+(n>1?'<em>'+n+'</em>':'')+'</button>';
+
+  function set(list) {
+    items = list;
+    if (!ready) return;
+    cluster.clearLayers(); markers.clear();
+    const layers = list.map(x => {
+      const m = L.marker(x.coords, { icon: icon(x), title: x.name + ' · ' + x.price.toLocaleString('es-ES') + ' €', riseOnHover: true });
+      m.on('click', e => { L.DomEvent.stopPropagation(e); select(x.id); onSelect(x.id, 'marker'); });
+      markers.set(x.id, m);
+      return m;
     });
-    if(showAreas)for(const [name,lat,lon,park] of places){
-      const [px,py]=pixel([lat,lon]);
-      if(used.some(([a,b])=>Math.abs(a-px)<95&&Math.abs(b-py)<26)||Math.abs(ox-px)<100&&Math.abs(oy-py)<29)continue;
-      html+='<span class="district '+(park?'park':'')+'" '+at(px,py)+'>'+name+'</span>';used.push([px,py]);
-    }
-    marks.innerHTML='<svg class="leaders" width="100%" height="100%">'+leaders+'</svg>'+html+'<span class="reference" '+at(ox,oy)+'>Aconcagua</span>';
-    highlight(active);
+    cluster.addLayers(layers);
   }
-  function hide(){pop.hidden=true;pop.innerHTML=''}
-  function show(rows){
-    pop.innerHTML='<div class="row"><b>'+rows.length+' '+(rows.length===1?'vivienda':'viviendas')+'</b>'+(rows.length>1&&z<18?'<button class="plain link" id="closer">Acercar</button>':'')+'<button class="circle" id="hidepop" aria-label="Cerrar mapa de detalle">×</button></div>'+rows.map(a=>'<button class="poprow" data-act="detail" data-id="'+a.id+'">'+(a.pics.length?'<img alt="" src="'+a.pics[0].src+'">':'')+'<span>'+a.name+'<b>'+money(a.price)+' · '+floorLabel(a.floor)+'</b><small>'+a.size+' m² · '+a.beds+' hab. · '+dist(a)+'</small></span></button>').join('');
-    pop.hidden=false;pop.scrollTop=0;
-    document.getElementById('hidepop').onclick=hide;
-    const closer=document.getElementById('closer');
-    if(closer)closer.onclick=()=>{center=rows[0].coords;zoom(1)};
+
+  function refresh(x) { const m = markers.get(x.id); if (m) m.setIcon(icon(x)); }
+
+  function paintHover() {
+    if (!ready) return;
+    document.querySelectorAll('#map .hov').forEach(e => e.classList.remove('hov'));
+    [hovered, selected].filter(Boolean).forEach(id => {
+      const m = markers.get(id); if (!m) return;
+      const p = cluster.getVisibleParent(m);
+      const el = p && p.getElement && p.getElement();
+      if (el && el.firstElementChild) el.firstElementChild.classList.add('hov');
+    });
   }
-  marks.addEventListener('click',e=>{const b=e.target.closest('.pin');if(b){show(groups[b.dataset.group].rows)}});
-  function highlight(id){active=id;marks.querySelectorAll('.pin').forEach(b=>b.classList.toggle('hot',b.dataset.ids.split(' ').includes(id)))}
-  function zoom(d){z=Math.max(12,Math.min(18,z+d));hide();paint()}
-  function schedule(){if(!pending)pending=requestAnimationFrame(()=>{pending=0;paint()})}
-  const touch=new Map();let start=null,pinch=0;
-  el.addEventListener('pointerdown',e=>{
-    if(e.target.closest('button,a,#popup'))return;
-    el.setPointerCapture(e.pointerId);touch.set(e.pointerId,[e.clientX,e.clientY]);start=[e.clientX,e.clientY,...project(center,z)];pinch=0;
-  });
-  el.addEventListener('pointermove',e=>{
-    if(!touch.has(e.pointerId)||!start)return;
-    touch.set(e.pointerId,[e.clientX,e.clientY]);moving=true;
-    if(touch.size>1){
-      let [a,b]=[...touch.values()],length=Math.hypot(a[0]-b[0],a[1]-b[1]);
-      if(!pinch)pinch=length;
-      if(length>pinch*1.45||length<pinch*.69){zoom(length>pinch?1:-1);pinch=length}
-    }else{
-      const [a,b,x,y]=start;
-      center=unproject([x+a-e.clientX,y+b-e.clientY],z);
-      center=[Math.max(41.60,Math.min(41.69,center[0])),Math.max(-.98,Math.min(-.84,center[1]))];hide();schedule();
-    }
-  });
-  for(const name of ['pointerup','pointercancel'])el.addEventListener(name,e=>{
-    if(!touch.delete(e.pointerId))return;
-    start=null;moving=false;paint();
-  });
-  el.addEventListener('keydown',e=>{
-    if(e.target!==el)return;
-    if(['+','-','='].includes(e.key))zoom(e.key==='-'?-1:1);
-    const dir={ArrowUp:[0,-80],ArrowDown:[0,80],ArrowLeft:[-80,0],ArrowRight:[80,0]}[e.key];
-    if(dir){e.preventDefault();center=unproject(project(center,z).map((a,i)=>a+dir[i]),z);hide();paint()}
-  });
-  new ResizeObserver(()=>{clearTimeout(paintTimer);paintTimer=setTimeout(paint,70)}).observe(el);
-  return {distance,mini:canvas=>draw(canvas,JSON.parse(canvas.dataset.point),16,true),fit,zoom,highlight,
-    set(rows){items=rows;fit()},toggle(){showAreas=!showAreas;document.getElementById('districts').setAttribute('aria-pressed',showAreas);paint()},
-    focus(a){center=a.coords;z=16;paint();show([a]);highlight(a.id)}
+
+  function highlight(id) { hovered = id || ''; paintHover(); }
+
+  function select(id) {
+    const prev = selected; selected = id || '';
+    [prev, selected].forEach(k => { const x = items.find(i => i.id === k); if (x) refresh(x); });
+    paintHover();
+  }
+
+  function focus(x) {
+    if (!ready) return;
+    const m = markers.get(x.id);
+    select(x.id);
+    auto();
+    if (m) cluster.zoomToShowLayer(m, () => { map.panTo(x.coords, { animate: true }); paintHover(); });
+    else map.setView(x.coords, 17);
+  }
+
+  function fit() {
+    if (!ready) return;
+    auto();
+    const pts = items.map(x => x.coords).concat([ORIGIN]);
+    if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 16 });
+    else map.setView(ORIGIN, 15);
+  }
+
+  let fitted = false;
+  function invalidate(fitFirst) { if (ready) setTimeout(() => { auto(); map.invalidateSize(); if (fitFirst && !fitted && !localStorage.getItem('czMap')) fit(); fitted = true; }, 80); }
+  function bounds() { return ready ? map.getBounds() : null; }
+
+  // Capas opcionales con datos de OpenStreetMap vía Overpass, solo al activarlas.
+  const queries = {
+    parks: '(way["leisure"="park"]({{b}});relation["leisure"="park"]({{b}}););out geom;',
+    tram: 'relation["route"="tram"]({{b}});out geom;',
+    health: 'nwr["amenity"~"^(hospital|clinic)$"]({{b}});nwr["healthcare"="centre"]({{b}});out center;',
+    shops: 'nwr["shop"="supermarket"]({{b}});out center;',
+    campus: 'nwr["amenity"="university"]({{b}});out center;'
   };
+  const dotStyle = { parks: null, tram: null, health: '#B3462F', shops: '#2F6E8E', campus: '#6B4E9B' };
+  async function overpass(key) {
+    const q = '[out:json][timeout:25];' + queries[key].replaceAll('{{b}}', BBOX);
+    const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    if (!r.ok) throw new Error(r.status);
+    return (await r.json()).elements || [];
+  }
+  async function toggle(key, on) {
+    if (!ready) return;
+    if (key === 'rings' || key === 'zones') { on ? overlays[key].addTo(map) : overlays[key].remove(); return; }
+    if (!on) { overlays[key]?.remove(); return; }
+    if (!overlays[key]) {
+      const els = await overpass(key);
+      const g = L.layerGroup();
+      els.forEach(e => {
+        const name = e.tags?.name || '';
+        if (key === 'parks' && e.geometry) {
+          L.polygon(e.geometry.map(p => [p.lat, p.lon]), { color: '#4E8A3A', weight: 1, fillColor: '#8CC274', fillOpacity: .35, interactive: !!name }).bindTooltip(name || 'Parque').addTo(g);
+        } else if (key === 'parks' && e.members) {
+          e.members.filter(m => m.geometry && m.role !== 'inner').forEach(m => L.polygon(m.geometry.map(p => [p.lat, p.lon]), { color: '#4E8A3A', weight: 1, fillColor: '#8CC274', fillOpacity: .35 }).bindTooltip(name || 'Parque').addTo(g));
+        } else if (key === 'tram' && e.members) {
+          e.members.filter(m => m.type === 'way' && m.geometry).forEach(m => L.polyline(m.geometry.map(p => [p.lat, p.lon]), { color: '#C8102E', weight: 4, opacity: .75, interactive: false }).addTo(g));
+          e.members.filter(m => m.type === 'node' && /stop/.test(m.role) && m.lat).forEach(m => L.circleMarker([m.lat, m.lon], { radius: 4, color: '#fff', weight: 2, fillColor: '#C8102E', fillOpacity: 1 }).addTo(g));
+        } else {
+          const c = e.center || (e.lat ? { lat: e.lat, lon: e.lon } : null);
+          if (c) L.circleMarker([c.lat, c.lon], { radius: 6, color: '#fff', weight: 2, fillColor: dotStyle[key], fillOpacity: 1 }).bindTooltip(name || ({ health: 'Centro sanitario', shops: 'Supermercado', campus: 'Campus' })[key]).addTo(g);
+        }
+      });
+      overlays[key] = g;
+    }
+    overlays[key].addTo(map);
+    if (key === 'tram' || key === 'parks') overlays[key].eachLayer(l => l.bringToBack && l.bringToBack());
+  }
+  function baseLayer(k) { if (!ready) return; Object.values(base).forEach(l => l.remove()); base[k].addTo(map); }
+  function active(key) { return !!(ready && overlays[key] && map.hasLayer(overlays[key])); }
+
+  return { init, distance, set, refresh, highlight, select, focus, fit, invalidate, bounds, toggle, baseLayer, active,
+    on: (ev, fn) => { if (ev === 'select') onSelect = fn; if (ev === 'move') onMove = fn; },
+    get ready() { return ready; } };
 })();
