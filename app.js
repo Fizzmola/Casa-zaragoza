@@ -55,7 +55,7 @@ S.area = null; S.mobileMap = false;
 const save = () => store.set('czState', { view: S.view, wide: S.wide, nomap: S.nomap, coll: ['saved', 'compare', 'hidden'].includes(S.coll) ? 'all' : S.coll, chips: S.chips, f: S.f, sort: S.sort, q: S.q });
 
 /* ---------- Datos ---------- */
-const COND = { 'Obra nueva': 25, 'Reforma integral': 24, 'Seminuevo': 23, 'Reformado': 21, 'Reforma parcial': 17, 'Buen estado': 14 };
+const COND = { 'Obra nueva': 25, 'Reforma integral': 24, 'Seminuevo': 23, 'Reformado': 21, 'Reforma parcial': 17, 'Buen estado': 14, 'Para actualizar': 7 };
 const goodOrient = o => /sur|este/i.test(o || '') && !/norte/i.test(o || '');
 function images(x) {
   const raw = (x.images || x.previews || []).filter(p => p && p.src && !/\/blur\//.test(p.src));
