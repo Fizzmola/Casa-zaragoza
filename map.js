@@ -35,6 +35,9 @@ const geo = (() => {
     base.positron = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: attr, subdomains: 'abcd', maxZoom: 20 });
     base.osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19 });
     base.voyager.addTo(map);
+    let ok = 0, bad = 0;
+    base.voyager.on('tileload', () => ok++);
+    base.voyager.on('tileerror', () => { if (++bad >= 4 && !ok && map.hasLayer(base.voyager)) { base.voyager.remove(); base.osm.addTo(map); } });
 
     cluster = L.markerClusterGroup({
       showCoverageOnHover: false, maxClusterRadius: 44, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 18,
