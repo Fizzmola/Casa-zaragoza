@@ -1,5 +1,5 @@
 'use strict';
-// Mapa con Leaflet + Leaflet.markercluster. Teselas CARTO (datos © OpenStreetMap).
+// Mapa con Leaflet + Leaflet.markercluster. Teselas de OpenStreetMap.
 const geo = (() => {
   const ORIGIN = CASA_META.origin;            // Referencia central de la calle Aconcagua
   const R = 6371;
@@ -30,14 +30,11 @@ const geo = (() => {
     map = L.map('map', { zoomControl: false, attributionControl: true, minZoom: 11, maxZoom: 19, preferCanvas: false })
       .setView(saved?.c || ORIGIN, saved?.z || 14);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
-    const attr = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
-    base.voyager = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { attribution: attr, subdomains: 'abcd', maxZoom: 20 });
-    base.positron = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: attr, subdomains: 'abcd', maxZoom: 20 });
-    base.osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19 });
+    // Teselas de OpenStreetMap (sin clave). Uso según https://operations.osmfoundation.org/policies/tiles/
+    const osmTiles = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19 });
+    base.voyager = osmTiles(); base.positron = base.voyager; base.osm = base.voyager;
     base.voyager.addTo(map);
-    let ok = 0, bad = 0;
-    base.voyager.on('tileload', () => ok++);
-    base.voyager.on('tileerror', () => { if (++bad >= 4 && !ok && map.hasLayer(base.voyager)) { base.voyager.remove(); base.osm.addTo(map); } });
+    map.getContainer().classList.add('soft');
 
     cluster = L.markerClusterGroup({
       showCoverageOnHover: false, maxClusterRadius: 44, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 18,
@@ -166,7 +163,7 @@ const geo = (() => {
     overlays[key].addTo(map);
     if (key === 'tram' || key === 'parks') overlays[key].eachLayer(l => l.bringToBack && l.bringToBack());
   }
-  function baseLayer(k) { if (!ready) return; Object.values(base).forEach(l => l.remove()); base[k].addTo(map); }
+  function baseLayer(k) { if (!ready) return; const c = map.getContainer().classList; c.remove('soft', 'light'); if (k === 'voyager') c.add('soft'); if (k === 'positron') c.add('light'); }
   function active(key) { return !!(ready && overlays[key] && map.hasLayer(overlays[key])); }
 
   return { init, distance, set, refresh, highlight, select, focus, fit, invalidate, bounds, toggle, baseLayer, active,
