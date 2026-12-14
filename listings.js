@@ -210,6 +210,24 @@ window.CASA_META = {
       "zone": "Valdefierro",
       "url": "https://lujama.com/promociones/jardines-del-canal/",
       "info": "Lujama · 2 y 3 dormitorios, piscina, garaje y trastero. Entrega prevista por la promotora en el cuarto trimestre de 2028. Los portales discrepan entre 240.000 y 252.500 € de salida. Sin tipología confirmada dentro del presupuesto."
+    },
+    {
+      "name": "Residencial Mudéjar 58",
+      "zone": "Barrio del AVE (Delicias)",
+      "url": "https://www.idealista.com/obra-nueva/110605916/",
+      "info": "Acapulco Centro · 20 viviendas de 2 y 3 dormitorios en San Antonio Abad, 58, con entrega prevista en marzo de 2027. Se ha visto una vivienda anunciada a 207.000 € y otra de 67-68 m² en segunda planta con ascensor, pero no se ha podido abrir la tabla de precios. Idealista marca alguna imagen como editada con IA."
+    },
+    {
+      "name": "Aljafe Zaragoza",
+      "zone": "Valdefierro (junto al corredor verde)",
+      "url": "https://www.idealista.com/obra-nueva/106468634/",
+      "info": "Árqura Homes · 95 viviendas de 2 a 5 dormitorios en Manuel Rodríguez Ayuso, 315, todas con garaje y trastero. Precio desde 270.000 €: por encima del presupuesto."
+    },
+    {
+      "name": "Residencial Puerta del Sol",
+      "zone": "Avenida de Madrid, 46 (Barrio del AVE)",
+      "url": "https://www.idealista.com/uk/obra-nueva/109590741/",
+      "info": "Promoción junto a la plaza de la Ciudadanía y el futuro parque del Portillo, con precio desde 192.500 €. Está más lejos de Aconcagua (hacia el centro) y no se ha podido abrir la ficha con tipologías y precios."
     }
   ]
 };
