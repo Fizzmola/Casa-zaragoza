@@ -228,6 +228,12 @@ window.CASA_META = {
       "zone": "Avenida de Madrid, 46 (Barrio del AVE)",
       "url": "https://www.idealista.com/uk/obra-nueva/109590741/",
       "info": "Promoción junto a la plaza de la Ciudadanía y el futuro parque del Portillo, con precio desde 192.500 €. Está más lejos de Aconcagua (hacia el centro) y no se ha podido abrir la ficha con tipologías y precios."
+    },
+    {
+      "name": "Residencial MO (fases MO1 y MO2)",
+      "zone": "Oliver · Jerónimo Cáncer, 25 (junto al corredor verde)",
+      "url": "https://www.soydezaragoza.es/crecimiento-barrio-oliver-zaragoza",
+      "info": "Gestión Común · en el antiguo campo de fútbol de Oliver, junto al centro de salud y el parque que separa Oliver de Miralbueno. MO1 se termina en verano de 2026 y ya se ha lanzado MO2. Una noticia hablaba de viviendas desde 159.000 € con 89 m², pero en Idealista figura ahora desde 313.000 € (pisos y áticos de 3 y 4 dormitorios): seguramente queda poco de MO1 en presupuesto. Pregunta directamente."
     }
   ]
 };
