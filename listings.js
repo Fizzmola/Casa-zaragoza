@@ -230,10 +230,10 @@ window.CASA_META = {
       "info": "Promoción junto a la plaza de la Ciudadanía y el futuro parque del Portillo, con precio desde 192.500 €. Está más lejos de Aconcagua (hacia el centro) y no se ha podido abrir la ficha con tipologías y precios."
     },
     {
-      "name": "Residencial MO (fases MO1 y MO2)",
+      "name": "Residencial MO",
       "zone": "Oliver · Jerónimo Cáncer, 25 (junto al corredor verde)",
-      "url": "https://www.soydezaragoza.es/crecimiento-barrio-oliver-zaragoza",
-      "info": "Gestión Común · en el antiguo campo de fútbol de Oliver, junto al centro de salud y el parque que separa Oliver de Miralbueno. MO1 se termina en verano de 2026 y ya se ha lanzado MO2. Una noticia hablaba de viviendas desde 159.000 € con 89 m², pero en Idealista figura ahora desde 313.000 € (pisos y áticos de 3 y 4 dormitorios): seguramente queda poco de MO1 en presupuesto. Pregunta directamente."
+      "url": "https://www.idealista.com/obra-nueva/97635679/",
+      "info": "Gestión Común · Jerónimo Cáncer, 25 (antiguo campo de fútbol de Oliver, junto al corredor verde y al futuro parque de Miralbueno). Piscina, pádel, zona de juegos, garaje y trastero. MO1 (62 viviendas) está prácticamente vendida y se termina en verano de 2026; ahora se vende MO2. En Idealista, desde 313.000 € (4 dormitorios, 135 m², 4ª planta); los áticos van de 344.900 a 409.600 €. Fuera de presupuesto: la cifra de 159.000 € que circulaba ya no está disponible."
     }
   ]
 };
