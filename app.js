@@ -50,9 +50,10 @@ const favs = new Set(store.get('casaZgzFavs', []).map(String));
 const comps = new Set(store.get('czCompare', []).map(String));
 const hidden = new Set(store.get('czHidden', []).map(String));
 const persistSets = () => { store.set('casaZgzFavs', [...favs]); store.set('czCompare', [...comps]); store.set('czHidden', [...hidden]); };
-const S = Object.assign({ view: 'grid', wide: false, nomap: false, coll: 'all', chips: [], f: {}, sort: 'score', q: '' }, store.get('czState', {}));
+const S = Object.assign({ view: 'grid', wide: false, nomap: false, coll: 'all', chips: [], f: {}, sort: 'score', q: '' }, store.get('czState2', {}));
 S.area = null; S.mobileMap = false;
-const save = () => store.set('czState', { view: S.view, wide: S.wide, nomap: S.nomap, coll: ['saved', 'compare', 'hidden'].includes(S.coll) ? 'all' : S.coll, chips: S.chips, f: S.f, sort: S.sort, q: S.q });
+const save = () => store.set('czState2', { view: S.view, wide: S.wide, nomap: S.nomap, sort: S.sort });
+try { localStorage.removeItem('czState'); } catch {}
 
 /* ---------- Datos ---------- */
 const COND = { 'Obra nueva': 25, 'Reforma integral': 24, 'Seminuevo': 23, 'Reformado': 21, 'Reforma parcial': 17, 'Buen estado': 14, 'Para actualizar': 7 };
@@ -116,7 +117,7 @@ function pass(x, f = S.f, chips = S.chips) {
   if (S.coll === 'saved') { if (!favs.has(x.id)) return false; }
   else if (S.coll === 'compare') { if (!comps.has(x.id)) return false; }
   else if (S.coll === 'hidden') { if (!hidden.has(x.id)) return false; }
-  else { if (hidden.has(x.id)) return false; if (!!x.pending !== (S.coll === 'pending')) return false; }
+  else { if (hidden.has(x.id)) return false; if (S.coll === 'pending' && !x.pending) return false; }
   if (S.q && !norm(S.q).split(/\s+/).every(w => x.text.includes(w))) return false;
   if (!chips.every(c => CHIPS[c]?.[1](x))) return false;
   if (f.pmin && x.price < +f.pmin || f.pmax && x.price > +f.pmax) return false;
@@ -192,13 +193,14 @@ function render() {
   $('title').textContent = S.coll === 'all' && S.chips.length === 1 ? CHIPS[S.chips[0]][0] : TITLES[S.coll];
   $('count').textContent = visible.length + (visible.length === 1 ? ' vivienda' : ' viviendas') + ' · hasta 250.000 € con ascensor';
   $('fcount').textContent = fcount() || '';
-  $('areaNote').innerHTML = S.area ? `<div class="areanote"><span>Mostrando solo la zona visible del mapa</span><button data-act="areaoff">Quitar límite</button></div>` : '';
+  const nf = S.chips.length + fcount() + (S.q ? 1 : 0);
+  $('areaNote').innerHTML = (S.area ? `<div class="areanote"><span>Mostrando solo la zona visible del mapa</span><button data-act="areaoff">Quitar límite</button></div>` : '') + (nf && ['all', 'pending'].includes(S.coll) ? `<div class="areanote"><span>${nf} ${nf === 1 ? 'filtro activo' : 'filtros activos'}: se ocultan ${ALL.filter(x => !hidden.has(x.id)).length - visible.length} viviendas</span><button data-act="clear">Ver todas</button></div>` : '');
   renderChips(); renderNav();
   const cards = $('cards');
   cards.className = 'cards' + (S.view === 'list' && !mobile.matches ? ' list' : '');
   if (S.coll === 'compare') { cards.innerHTML = compareTable(); $('after').innerHTML = ''; geo.set(visible); return; }
   const out = [], grouped = new Map();
-  const groupPromos = S.coll === 'all' && S.sort === 'score';
+  const groupPromos = false;
   for (const x of visible) {
     if (groupPromos && x.promo) { if (!grouped.has(x.promo)) { grouped.set(x.promo, [x]); out.push(['promo', x.promo]); } else grouped.get(x.promo).push(x); continue; }
     out.push(['x', x]);
@@ -218,7 +220,7 @@ function after() {
   const pend = ALL.filter(x => x.pending && !hidden.has(x.id)).length;
   const showWatch = S.chips.includes('new') || !S.chips.length;
   return `${showWatch && META.watch?.length ? `<div class="group">Promociones sin precio confirmado o fuera de presupuesto</div>${META.watch.map(w => `<div class="promo" style="margin-top:12px"><h3>${esc(w.name)}</h3><p class="fine">${esc(w.zone)}</p><p>${esc(w.info)}</p>${ext(w.url, 'Web de la promotora')}</div>`).join('')}` : ''}
-  <div class="group" style="font-size:15px">${pend ? `<button class="ext" data-act="coll" data-id="pending">${pend} viviendas pendientes de confirmar ${ic('chevr', 15)}</button>` : ''}<small><button class="ext" data-act="about">Fuentes y criterios</button> · <button class="ext" data-act="csv">Exportar CSV</button></small></div>
+  <div class="group" style="font-size:15px">${pend ? `<button class="ext" data-act="coll" data-id="pending">Ver solo las ${pend} pendientes de confirmar ${ic('chevr', 15)}</button>` : ''}<small><button class="ext" data-act="about">Fuentes y criterios</button> · <button class="ext" data-act="csv">Exportar CSV</button></small></div>
   <p class="fine">Revisión del ${new Date(META.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}. La disponibilidad se confirma siempre con el anunciante.</p>`;
 }
 function renderChips() {
